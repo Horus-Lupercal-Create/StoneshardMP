@@ -309,13 +309,11 @@ public sealed class ChestSync
     private bool TryUnlock(Instance container)
     {
         GmValue lockValue = container.Get("is_lock");
-        // (All() only gives containers whose variables can be read: one without is_lock has no lock to undo.)
-        if (lockValue.Kind != GmKind.Real)
-        {
-            _context.Log($"Containers here: {KeyOf(container)} opened by another player has no is_lock here ({lockValue.Kind})");
+        // (All() only gives containers whose variables can be read: one without is_lock has no lock to undo. A number
+        // as placed in the room - o_chest's is 1 - and a bool once the game has unlocked it itself.)
+        if (lockValue.Kind is not (GmKind.Real or GmKind.Bool))
             return true;
-        }
-        if (lockValue.AsReal > 0)
+        if (lockValue.AsBool)
         {
             container["is_lock"] = 0;
             _context.Log($"Containers here: {KeyOf(container)} unlocked, as another player opened it");
