@@ -85,6 +85,15 @@ internal static class ContractData
                 StoneForge.Player.ChangePsyche("MoraleSituational", -10, "contract_fail");
                 StoneForge.Contracts.DeleteQuestItems(contract);
             }
+            // (Turned in by another player: it went from our journal without a word - now listed as completed, as the
+            // game lists its own, and said in the log. The reward is the one who turned it in's.)
+            else if (wasTaken && IsTrue(contract["isComplete"]) && StoneForge.Journal.Data?["tasksCompletedList"].AsDsList is { Exists: true } completed
+                && !StoneForge.Journal.Lists(completed, index))
+            {
+                StoneForge.Journal.AddTask(completed, index);
+                string where = contract["Contract_Village"].Kind == GmKind.String ? $" ({contract["Contract_Village"].AsString})" : "";
+                Game.CallScript("scr_actionsLogAddMessage", default, $"Contract completed{where}: another player turned it in.");
+            }
             return;
         }
         StoneForge.Journal.AddTask(tasks, index);
