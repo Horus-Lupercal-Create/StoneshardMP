@@ -3,6 +3,12 @@
 Changes go under **## Unreleased** as they're made. Pushing a version tag (`git tag v0.2.0`, `git push origin v0.2.0`)
 releases them: the release workflow titles that section with the version, sets it in mod.json and publishes the zip.
 
+## Unreleased
+
+- **Fixed: a chest another player had unlocked and opened was still locked for you**, and had to be picked again. A
+  container another player opens or closes where you are, or that the place's owner sends as opened, now has its lock
+  (`is_lock`) cleared in your game too, as building entrances already were.
+
 ## 0.6.0
 
 - **Fixed: the game could still stop at a trader's stall** ("Variable Index [1] out of range [0]", in
