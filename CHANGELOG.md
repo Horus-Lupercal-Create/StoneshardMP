@@ -7,6 +7,8 @@ releases them: the release workflow titles that section with the version, sets i
 
 - **Fixed: a contract another player turned in just vanished from your journal.** It's now listed as completed, as
   the game lists its own, with a line in the action log (`Contract completed (village): another player turned it in`).
+- **Changed: everyone who had a contract gets its reward when one player turns it in** - the same gold as the one
+  who turned it in, said in the action log. Not when catching up on joining.
 
 ## 0.6.0
 
