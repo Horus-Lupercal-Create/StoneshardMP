@@ -54,7 +54,7 @@ internal static class ContractData
             }
             contract.AssignFrom(source);
             if (list == 1)
-                Journal(index, contract, wasTaken);
+                Journal(index, contract, wasTaken, full);
             return contract.ToJson();
         }
         finally
@@ -69,7 +69,7 @@ internal static class ContractData
     // scr_contract_delete unlists it. One that failed (the host's contract clock ran out: ClockHour) also gets our part
     // of the failure: listed as failed, the morale hit, the stat, its quest items gone - the world's part (reputation,
     // the village, the dungeon) came with the host's own calls.
-    private static void Journal(int index, DsMap contract, bool wasTaken)
+    private static void Journal(int index, DsMap contract, bool wasTaken, bool full)
     {
         if (StoneForge.Journal.Contracts is not { } tasks)
             return;
@@ -92,7 +92,12 @@ internal static class ContractData
             {
                 StoneForge.Journal.AddTask(completed, index);
                 string where = contract["Contract_Village"].Kind == GmKind.String ? $" ({contract["Contract_Village"].AsString})" : "";
-                Game.CallScript("scr_actionsLogAddMessage", default, $"Contract completed{where}: another player turned it in.");
+                // (Everyone who had it taken gets the same reward as the one who turned it in - not from a join's full
+                // copy, which only catches us up.)
+                int reward = contract["Contract_Reward"].Kind == GmKind.Real ? (int)contract["Contract_Reward"].AsReal : 0;
+                bool paid = !full && reward > 0 && Inventory.Add("gold", reward) != null;
+                Game.CallScript("scr_actionsLogAddMessage", default,
+                    $"Contract completed{where}: another player turned it in" + (paid ? $" - your share: {reward} gold." : "."));
             }
             return;
         }
