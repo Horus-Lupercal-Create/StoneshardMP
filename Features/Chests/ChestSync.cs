@@ -55,6 +55,8 @@ public sealed class ChestSync
     private readonly HashSet<string> _sent = new();
     private readonly Dictionary<string, string> _pending = new();
     private readonly Dictionary<string, int> _inUse = new();
+    // Containers another player has opened here: unlocked in our game too (they unlocked or picked it), once on screen.
+    private readonly HashSet<string> _unlock = new();
     // Containers we've closed whose contents haven't gone yet (sent once they can be read: the window's gone).
     private readonly List<Instance> _closed = new();
     private bool _applying;
@@ -109,6 +111,7 @@ public sealed class ChestSync
         _sent.Clear();
         _pending.Clear();
         _inUse.Clear();
+        _unlock.Clear();
         _closed.Clear();
     }
 
@@ -132,7 +135,10 @@ public sealed class ChestSync
         if (fresh)
         {
             if (place != _place)
+            {
                 _pending.Clear();
+                _unlock.Clear();
+            }
             _place = place;
             _others = others;
             _sent.Clear();
@@ -149,6 +155,8 @@ public sealed class ChestSync
             if (IsOpen(container))
                 continue;
             string key = KeyOf(container);
+            if (_unlock.Count > 0 && _unlock.Contains(key) && TryUnlock(container))
+                _unlock.Remove(key);
             if (_pending.Remove(key, out string? json))
             {
                 Apply(container, json);
@@ -296,6 +304,25 @@ public sealed class ChestSync
         }
     }
 
+    // Another player opened it: a lock it still has here goes (is_lock, as a picked or keyed lock leaves it - as
+    // EntranceLocks does for buildings). False while its variables can't be read (off screen): tried again then.
+    private bool TryUnlock(Instance container)
+    {
+        GmValue lockValue = container.Get("is_lock");
+        // (All() only gives containers whose variables can be read: one without is_lock has no lock to undo.)
+        if (lockValue.Kind != GmKind.Real)
+        {
+            _context.Log($"Containers here: {KeyOf(container)} opened by another player has no is_lock here ({lockValue.Kind})");
+            return true;
+        }
+        if (lockValue.AsReal > 0)
+        {
+            container["is_lock"] = 0;
+            _context.Log($"Containers here: {KeyOf(container)} unlocked, as another player opened it");
+        }
+        return true;
+    }
+
     // ---- network ----
 
     private void Send(ChestKind kind, string key, string json)
@@ -305,6 +332,9 @@ public sealed class ChestSync
     {
         if (!Gm.InGame || OurPlayer.State()?.Place != packet.Place)
             return;
+        // (Opened or closed by another: it's unlocked in their game - so in ours. The owner's Contents: it has opened
+        // it, so the same.)
+        _unlock.Add(packet.Key);
         if (packet.Kind == ChestKind.Opened)
         {
             _inUse[packet.Key] = from.Slot;
